@@ -120,7 +120,7 @@
     if (ref.worktree && ref.tipo === 'rama') { e.appendChild(icono('worktree')); }
     // el chip se corta con «…» si el nombre es muy largo
     e.title = ref.worktree ? `${ref.nombre}\n${T.enWorktree.replace('{0}', ref.worktree)}` : ref.nombre;
-    contexto(e, { webviewSection: ref.tipo, ref: ref.nombre, tipo: ref.tipo, esHead: ref.esHead, sha, worktree: ref.worktree || '' });
+    contexto(e, { webviewSection: ref.tipo, ref: ref.nombre, tipo: ref.tipo, esHead: ref.esHead, sha, worktree: ref.worktree || '', upstream: !!ref.upstream });
     return e;
   }
 

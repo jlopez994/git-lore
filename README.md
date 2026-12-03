@@ -50,8 +50,11 @@ No account, no sign-in, no trial, no paywall, no telemetry. MIT licensed.
     working file, open the working file, copy its path or restore it to that revision.
   - *Working from it:* right-click a commit (or Shift+F10) to create a branch or tag on it, check it out, cherry-pick
     it, revert it or reset the current branch to it. Right-click a badge to check out, merge into the current branch or
-    delete it; checking out a remote branch creates the local branch that tracks it. The toolbar button fetches from
-    all remotes. Deleting and `reset --hard` ask first.
+    delete it; checking out a remote branch creates the local branch that tracks it. Push any local branch (the first
+    push sets its upstream), force push it with lease, or pull the current one. *Fetch into Local Branch* brings a
+    branch you are not on up to date without switching to it (fast-forward only), from its badge or from the remote
+    one's. If your local changes would be overwritten by a checkout, *Stash & Checkout* stashes them, switches and
+    applies them again. The toolbar button fetches from all remotes. Deleting, force push and `reset --hard` ask first.
   - *Staying up to date:* commits, checkouts, fetches and branches created from the terminal show up on their own. Only
     the rows that changed are redrawn, so the scroll, the focused row and the open commit stay where they were.
   - *Stashes and worktrees:* stashes are rows on the commit they were made on (apply, pop or drop them from their
@@ -89,7 +92,8 @@ It works in local folders and remote workspaces (SSH, WSL, containers).
 
 Git Lore runs `git` in your repository with the binary of the built-in Git extension. On its own it only reads (`blame`,
 `log`, `show`, `diff`, `for-each-ref`, `stash list`, `worktree list`). It only changes your repository when you pick an
-action in the commit graph (checkout, branch, tag, merge, cherry-pick, revert, reset, stash, restore a file, fetch),
+action in the commit graph (checkout, branch, tag, merge, cherry-pick, revert, reset, stash, restore a file, fetch,
+push, pull),
 and the destructive ones ask first. It sends nothing anywhere and has no telemetry.
 
 ## Contributing

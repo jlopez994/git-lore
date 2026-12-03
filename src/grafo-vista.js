@@ -103,6 +103,7 @@ function abrir(context, repo) {
   let recargando = false;
   let stashSinColocar = []; // stash cuya base aún no ha salido en ninguna página
   let otrosWorktrees = [];
+  let seguidas = new Set(); // ramas locales con upstream
   let generacion = 0; // una recarga deja obsoleta cualquier página en camino
   let cerrado = false;
   const id = crypto.randomUUID();
@@ -125,11 +126,12 @@ function abrir(context, repo) {
     try {
       // stash y worktrees se leen al recargar; las páginas siguientes tiran de lo leído
       if (reiniciar) {
-        const [st, wts, refs] = await Promise.all([git.stashes(repo).catch(() => []), git.worktrees(repo).catch(() => []),
-          git.firmaDeRefs(repo).catch(() => null)]);
+        const [st, wts, refs, ups] = await Promise.all([git.stashes(repo).catch(() => []), git.worktrees(repo).catch(() => []),
+          git.firmaDeRefs(repo).catch(() => null), git.conUpstream(repo).catch(() => new Set())]);
         if (mia !== generacion || cerrado) { return; }
         stashSinColocar = st;
         otrosWorktrees = wts;
+        seguidas = ups;
         firmaRefs = refs; // lo que se pinta ahora: un cambio posterior lo detecta comprobarRefs
       }
       const extra = otrosWorktrees.filter(w => !w.rama).map(w => w.head); // un HEAD separado no sale con --branches
@@ -150,7 +152,7 @@ function abrir(context, repo) {
         if (c.sha === PENDIENTES) { return { ...f, pendiente: true, resumen: textoPendientes(n), autor: '', fecha: '', fechaCompleta: '', refs: [] }; }
         const refs = c.stash ? [{ nombre: c.nombre, tipo: 'stash', esHead: false }] : [
           ...c.refs.map(clasificarRef).filter(Boolean)
-            .map(r => (r.tipo === 'rama' && porRama.has(r.nombre) ? { ...r, worktree: porRama.get(r.nombre) } : r)),
+            .map(r => (r.tipo !== 'rama' ? r : { ...r, worktree: porRama.get(r.nombre), upstream: seguidas.has(r.nombre) })),
           ...sueltos.filter(w => w.head === c.sha).map(w => ({ nombre: path.basename(w.ruta), tipo: 'worktree', esHead: false, worktree: w.ruta })),
         ];
         return {

@@ -172,6 +172,21 @@ test('refs: tipo por el prefijo completo, no por la barra', () => {
   assert.strictEqual(ramaLocalDe('mi/remoto/main', ['mi', 'mi/remoto']), 'main');
 });
 
+test('refs: remoto de una rama remota', () => {
+  const { remotoDe } = require('../src/nucleo/refs');
+  assert.strictEqual(remotoDe('origin/feat/x', ['origin', 'upstream']), 'origin');
+  assert.strictEqual(remotoDe('mi/remoto/main', ['mi', 'mi/remoto']), 'mi/remoto');
+  assert.strictEqual(remotoDe('otro/main', ['origin']), null);
+});
+
+test('refs: checkout que no se hace por cambios sin guardar', () => {
+  const { cambiosEstorban } = require('../src/nucleo/refs');
+  assert.ok(cambiosEstorban('error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting'));
+  assert.ok(cambiosEstorban('error: The following untracked working tree files would be overwritten by checkout:\n\tb.txt\nPlease move or remove them before you switch branches.\nAborting'));
+  assert.ok(!cambiosEstorban("error: pathspec 'x' did not match any file(s) known to git"));
+  assert.ok(!cambiosEstorban(undefined));
+});
+
 test('refs: nombres de rama o tag que git no aceptaría', () => {
   const { nombreValido } = require('../src/nucleo/refs');
   for (const ok of ['feat/x', 'v1.2.0', 'arreglo-ñ']) { assert.ok(nombreValido(ok), ok); }

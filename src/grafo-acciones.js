@@ -1,14 +1,15 @@
 'use strict';
-// Menú contextual del Commit Graph: ramas, checkout, tags, cherry-pick, revert y reset.
+// Menú contextual del Commit Graph: ramas, checkout, push, pull, tags, cherry-pick, revert y reset.
 // Los argumentos salen del data-vscode-context del webview: se validan aquí como entrada externa.
 const vscode = require('vscode');
 const git = require('./git');
-const { ramaLocalDe, nombreValido } = require('./nucleo/refs');
+const { remotoDe, ramaLocalDe, cambiosEstorban, nombreValido } = require('./nucleo/refs');
 const { copiarSha, corto } = require('./acciones');
 
 const t = vscode.l10n.t;
 const SHA = /^[0-9a-f]{40,64}$/;
 const PREFIJO = { rama: 'refs/heads/', remota: 'refs/remotes/', tag: 'refs/tags/' };
+const FORCE_WITH_LEASE = 1; // ForcePushMode de la API de vscode.git
 
 function shaDe(arg) {
   if (typeof arg.sha !== 'string' || !SHA.test(arg.sha)) { throw new Error(t('No commit selected')); }
@@ -42,18 +43,109 @@ async function confirmar(mensaje, detalle, boton) {
   return (await vscode.window.showWarningMessage(mensaje, { modal: true, detail: detalle }, boton)) === boton;
 }
 
+// si git no cambia por cambios que se perderían: se guardan en un stash, se cambia y se vuelven a aplicar
+async function cambiar(repo, con, destino, fn) {
+  try {
+    return await con(t('Checking out {0}…', destino), fn);
+  } catch (e) {
+    if (!e || !(e.gitErrorCode === 'DirtyWorkTree' || cambiosEstorban(e.stderr))) { throw e; }
+  }
+  if (!await confirmar(t('Your local changes would be overwritten by checking out {0}.', destino),
+    t('They can be stashed, and applied again on top of {0} once it is checked out.', destino), t('Stash & Checkout'))) { return false; }
+  let fallo = null;
+  await con(t('Stashing changes and checking out {0}…', destino), async () => {
+    const stash = await git.guardarCambios(repo, `Git Lore: autostash before checking out ${destino}`);
+    try {
+      await fn();
+    } catch (e) {
+      if (stash) { await git.usarStash(repo, stash, 'pop').catch(() => { }); } // el checkout no se hizo: todo como estaba
+      throw e;
+    }
+    if (stash) { fallo = await git.usarStash(repo, stash, 'pop').then(() => null, motivo); }
+  });
+  // el checkout sí se hizo: es un aviso, no un error. Con conflictos git deja el stash
+  if (fallo) {
+    vscode.window.showWarningMessage(t('Checked out {0}, but your changes did not apply cleanly and are still in the stash: {1}', destino, fallo.message));
+  }
+}
+
+async function elegirRemotoDe(repo, rama) {
+  const remotos = repo.state.remotes.filter(r => r.pushUrl || r.fetchUrl)
+    .sort((a, b) => (b.name === 'origin') - (a.name === 'origin'));
+  if (!remotos.length) { throw new Error(t('This repository has no remote to push to')); }
+  if (remotos.length === 1) { return remotos[0].name; }
+  const elegido = await vscode.window.showQuickPick(remotos.map(r => ({ label: r.name, description: r.pushUrl || r.fetchUrl })),
+    { title: t('Push {0} to…', rama) });
+  return elegido && elegido.label;
+}
+
+async function empujar(repo, arg, con, forzar) {
+  const { ref } = await refDe(repo, arg, ['rama']);
+  const up = (await repo.getBranch(ref)).upstream;
+  const remoto = up ? up.remote : await elegirRemotoDe(repo, ref);
+  if (!remoto) { return false; }
+  if (forzar && !await confirmar(t('Force push {0} to {1}?', ref, remoto),
+    t('Commits on {1} that are not in your {0} are lost. It stops if someone pushed since your last fetch.', ref, remoto), t('Force Push'))) { return false; }
+  // upstream con otro nombre: sin «:destino» git empujaría a una rama homónima
+  const destino = up && up.name !== ref ? `${ref}:${up.name}` : ref;
+  return con(t('Pushing {0} to {1}…', ref, remoto), () => repo.push(remoto, destino, !up, forzar ? FORCE_WITH_LEASE : undefined));
+}
+
+const divergen = (local, remota) => new Error(t('{0} and {1} have diverged, and fetch only fast-forwards. Check out {0} and merge or rebase instead.', local, remota));
+
 const ACCIONES = {
   async checkout(repo, arg, con) {
-    if (arg.webviewSection === 'commit') { return con(t('Checking out {0}…', corto(shaDe(arg))), () => repo.checkout(arg.sha)); }
+    if (arg.webviewSection === 'commit') { return cambiar(repo, con, corto(shaDe(arg)), () => repo.checkout(arg.sha)); }
     const { ref, refs } = await refDe(repo, arg, ['rama', 'remota', 'tag']);
     // el tag por su ref completa: con el nombre corto git preferiría una rama homónima
-    if (arg.tipo !== 'remota') { return con(t('Checking out {0}…', ref), () => repo.checkout(arg.tipo === 'tag' ? PREFIJO.tag + ref : ref)); }
+    if (arg.tipo !== 'remota') { return cambiar(repo, con, ref, () => repo.checkout(arg.tipo === 'tag' ? PREFIJO.tag + ref : ref)); }
     // origin/x → x local que sigue a origin/x (o la que ya había)
     const local = ramaLocalDe(ref, repo.state.remotes.map(r => r.name));
-    if (refs.some(r => r.completo === PREFIJO.rama + local)) { return con(t('Checking out {0}…', local), () => repo.checkout(local)); }
-    return con(t('Checking out {0}…', local), async () => {
+    if (refs.some(r => r.completo === PREFIJO.rama + local)) { return cambiar(repo, con, local, () => repo.checkout(local)); }
+    return cambiar(repo, con, local, async () => {
       await repo.createBranch(local, true, ref);
       return repo.setBranchUpstream(local, ref); // createBranch de la API la deja sin seguimiento
+    });
+  },
+
+  push: (repo, arg, con) => empujar(repo, arg, con, false),
+  forcePush: (repo, arg, con) => empujar(repo, arg, con, true),
+
+  async pull(repo, arg, con) {
+    const { ref } = await refDe(repo, arg, ['rama']);
+    if (!repo.state.HEAD || repo.state.HEAD.name !== ref) { throw new Error(t('{0} is not the current branch', ref)); }
+    return con(t('Pulling {0}…', ref), () => repo.pull());
+  },
+
+  // como «git fetch origin x:x»: pone al día una rama local sin cambiar a ella, solo si es fast-forward
+  async fetchInto(repo, arg, con) {
+    const { ref, refs } = await refDe(repo, arg, ['rama', 'remota']);
+    let local, remoto, rama; // rama: su nombre en el remoto
+    if (arg.tipo === 'rama') {
+      const up = (await repo.getBranch(ref)).upstream;
+      if (!up) { throw new Error(t('{0} has no upstream branch', ref)); }
+      [local, remoto, rama] = [ref, up.remote, up.name];
+    } else {
+      remoto = remotoDe(ref, repo.state.remotes.map(r => r.name));
+      if (!remoto) { throw new Error(t('Not a valid ref: {0}', ref)); }
+      rama = ref.slice(remoto.length + 1);
+      local = rama;
+    }
+    const remota = `${remoto}/${rama}`;
+    const titulo = t('Fetching {0} into {1}…', remota, local);
+    // git no hace fetch sobre la rama del checkout: se trae y se avanza con fast-forward, que es lo mismo
+    if (repo.state.HEAD && repo.state.HEAD.name === local) {
+      return con(titulo, async () => {
+        await repo.fetch({ remote: remoto, ref: rama });
+        await git.avanzar(repo, PREFIJO.remota + remota).catch(e => { throw /fast-forward/i.test(e.message) ? divergen(local, remota) : e; });
+      });
+    }
+    const existia = refs.some(r => r.completo === PREFIJO.rama + local);
+    return con(titulo, async () => {
+      // sin «+» git solo acepta fast-forward
+      await repo.fetch({ remote: remoto, ref: `${PREFIJO.rama}${rama}:${PREFIJO.rama}${local}` })
+        .catch(e => { throw e && e.gitErrorCode === 'BranchFastForwardRejected' ? divergen(local, remota) : e; });
+      if (!existia) { await repo.setBranchUpstream(local, remota); }
     });
   },
 

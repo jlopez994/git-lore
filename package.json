@@ -2,7 +2,7 @@
   "name": "git-lore",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "publisher": "jlopez",
   "license": "MIT",
   "repository": {
@@ -155,6 +155,26 @@
       {
         "command": "gitLore.graph.merge",
         "title": "%command.graph.merge%",
+        "category": "Git Lore"
+      },
+      {
+        "command": "gitLore.graph.pull",
+        "title": "%command.graph.pull%",
+        "category": "Git Lore"
+      },
+      {
+        "command": "gitLore.graph.fetchInto",
+        "title": "%command.graph.fetchInto%",
+        "category": "Git Lore"
+      },
+      {
+        "command": "gitLore.graph.push",
+        "title": "%command.graph.push%",
+        "category": "Git Lore"
+      },
+      {
+        "command": "gitLore.graph.forcePush",
+        "title": "%command.graph.forcePush%",
         "category": "Git Lore"
       },
       {
@@ -351,6 +371,22 @@
         },
         {
           "command": "gitLore.graph.merge",
+          "when": "false"
+        },
+        {
+          "command": "gitLore.graph.pull",
+          "when": "false"
+        },
+        {
+          "command": "gitLore.graph.fetchInto",
+          "when": "false"
+        },
+        {
+          "command": "gitLore.graph.push",
+          "when": "false"
+        },
+        {
+          "command": "gitLore.graph.forcePush",
           "when": "false"
         },
         {
@@ -666,6 +702,31 @@
           "command": "gitLore.graph.deleteBranch",
           "when": "webviewId == 'gitLore.graph' && webviewSection == rama && !esHead && !worktree",
           "group": "9_borrar@1"
+        },
+        {
+          "command": "gitLore.graph.fetchInto",
+          "when": "webviewId == 'gitLore.graph' && webviewSection == rama && !esHead && !worktree && upstream",
+          "group": "2_remoto@1"
+        },
+        {
+          "command": "gitLore.graph.pull",
+          "when": "webviewId == 'gitLore.graph' && webviewSection == rama && esHead && upstream",
+          "group": "2_remoto@1"
+        },
+        {
+          "command": "gitLore.graph.push",
+          "when": "webviewId == 'gitLore.graph' && webviewSection == rama",
+          "group": "2_remoto@2"
+        },
+        {
+          "command": "gitLore.graph.forcePush",
+          "when": "webviewId == 'gitLore.graph' && webviewSection == rama",
+          "group": "2_remoto@3"
+        },
+        {
+          "command": "gitLore.graph.fetchInto",
+          "when": "webviewId == 'gitLore.graph' && webviewSection == remota",
+          "group": "2_remoto@1"
         },
         {
           "command": "gitLore.graph.checkout",

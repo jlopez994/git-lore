@@ -306,6 +306,25 @@ async function restaurarFichero(repo, sha, ruta) {
   return modificar(repo, ['checkout', sha, '--', ruta]);
 }
 
+// ramas locales con upstream: «Pull» y «Fetch into Local Branch» solo tienen sentido en ellas
+async function conUpstream(repo) {
+  const salida = await ejecutar(repo.rootUri.fsPath, ['for-each-ref', '--format=%(refname:short)%1f%(upstream)', 'refs/heads']);
+  return new Set(salida.split('\n').map(l => l.split('\x1f')).filter(([, up]) => up).map(([nombre]) => nombre));
+}
+
+// todo, también lo no seguido; devuelve el sha del stash creado, o null si no había nada que guardar
+async function guardarCambios(repo, mensaje) {
+  const cima = () => ejecutar(repo.rootUri.fsPath, ['rev-parse', '--verify', '--quiet', 'refs/stash']).then(s => s.trim(), () => null);
+  const antes = await cima();
+  await modificar(repo, ['stash', 'push', '--include-untracked', '-m', mensaje]);
+  const despues = await cima();
+  return despues && despues !== antes ? despues : null;
+}
+
+async function avanzar(repo, ref) {
+  return modificar(repo, ['merge', '--ff-only', ref]);
+}
+
 const MODOS_RESET = ['soft', 'mixed', 'hard'];
 async function resetear(repo, sha, modo) {
   if (!MODOS_RESET.includes(modo)) { throw new Error(`reset --${modo}`); }
@@ -324,7 +343,7 @@ function uriEnRevision(repo, ruta, ref) {
 
 module.exports = {
   ALCANCES, obtenerApi, repoDe, rutaRelativa, resolverRef, blame, mensaje, historial, lineasDeFichero, ficherosDeCommit, grafo, refs, diferencias, webDe,
-  uriEnRevision, cherryPick, revertir, resetear, crearTag, restaurarFichero, stashes, worktrees, usarStash, firmaDeRefs, dirComun, autores, lineasPorAutor, commitsDeAutor, ErrorGit,
+  uriEnRevision, cherryPick, revertir, resetear, crearTag, restaurarFichero, conUpstream, guardarCambios, avanzar, stashes, worktrees, usarStash, firmaDeRefs, dirComun, autores, lineasPorAutor, commitsDeAutor, ErrorGit,
   fijarDirMailmap, rutaMailmap, esMailmap, leerMailmap, escribirMailmap, identidades, onDidChangeMailmap: cambioMailmap.event,
   avisarMailmap: raiz => cambioMailmap.fire(raiz),
 };

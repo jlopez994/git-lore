@@ -12,10 +12,20 @@ function clasificarRef(decorada) {
   return { nombre, tipo: prefijo[1], esHead };
 }
 
-// origin/feat/x → feat/x; el nombre del remoto puede llevar «/», por eso se busca entre los remotos reales
+// origin/feat/x → origin; el nombre del remoto puede llevar «/», por eso se busca entre los remotos reales
+function remotoDe(remota, remotos) {
+  return remotos.filter(n => remota.startsWith(`${n}/`)).sort((a, b) => b.length - a.length)[0] || null;
+}
+
+// origin/feat/x → feat/x
 function ramaLocalDe(remota, remotos) {
-  const r = remotos.filter(n => remota.startsWith(`${n}/`)).sort((a, b) => b.length - a.length)[0];
+  const r = remotoDe(remota, remotos);
   return r ? remota.slice(r.length + 1) : remota.slice(remota.indexOf('/') + 1);
+}
+
+// git no tiene checkout --autostash: esto es su «tus cambios se perderían», con seguimiento o sin él
+function cambiosEstorban(stderr) {
+  return /Please,? commit your changes or stash them|Please move or remove them before you switch branches/.test(stderr || '');
 }
 
 // lo más de git check-ref-format que pilla un nombre tecleado; el resto lo rechaza git con su mensaje
@@ -23,4 +33,4 @@ function nombreValido(n) {
   return !n.startsWith('-') && !n.startsWith('/') && !/[\s~^:?*[\\\x00-\x1f\x7f]|\.\.|@\{|\/\/|\/\.|\.lock$|\/$|\.$/.test(n);
 }
 
-module.exports = { clasificarRef, ramaLocalDe, nombreValido };
+module.exports = { clasificarRef, remotoDe, ramaLocalDe, cambiosEstorban, nombreValido };
