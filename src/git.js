@@ -138,13 +138,13 @@ async function resolverRef(repo, ref) {
   }
 }
 
-// todas las refs con su commit: si cambia, algo se movió (fetch, push, ramas o tags creados fuera, un stash).
+// todas las refs con su commit y su upstream: si cambia, algo se movió (fetch, push, ramas o tags creados fuera, un stash).
 // repo.state.refs no sirve: las versiones recientes de VS Code lo dejan vacío y cargan las refs bajo demanda
 // refs/stash es solo el de arriba: descartar uno intermedio solo se ve en la lista completa
 async function firmaDeRefs(repo) {
   const raiz = repo.rootUri.fsPath;
   const [refs, stash] = await Promise.all([
-    ejecutar(raiz, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes', 'refs/tags']),
+    ejecutar(raiz, ['for-each-ref', '--format=%(refname) %(objectname) %(upstream)', 'refs/heads', 'refs/remotes', 'refs/tags']),
     ejecutar(raiz, ['stash', 'list', '--format=%H']),
   ]);
   return `${refs}\n${stash}`;
@@ -306,10 +306,10 @@ async function restaurarFichero(repo, sha, ruta) {
   return modificar(repo, ['checkout', sha, '--', ruta]);
 }
 
-// ramas locales con upstream: «Pull» y «Fetch into Local Branch» solo tienen sentido en ellas
+// ramas locales que siguen a una remota (no a otra local): «Pull» y «Fetch into Local Branch» solo tienen sentido en ellas
 async function conUpstream(repo) {
   const salida = await ejecutar(repo.rootUri.fsPath, ['for-each-ref', '--format=%(refname:short)%1f%(upstream)', 'refs/heads']);
-  return new Set(salida.split('\n').map(l => l.split('\x1f')).filter(([, up]) => up).map(([nombre]) => nombre));
+  return new Set(salida.split('\n').map(l => l.split('\x1f')).filter(([, up]) => up && up.startsWith('refs/remotes/')).map(([nombre]) => nombre));
 }
 
 // todo, también lo no seguido; devuelve el sha del stash creado, o null si no había nada que guardar

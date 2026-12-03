@@ -58,7 +58,8 @@ async function cambiar(repo, con, destino, fn) {
     try {
       await fn();
     } catch (e) {
-      if (stash) { await git.usarStash(repo, stash, 'pop').catch(() => { }); } // el checkout no se hizo: todo como estaba
+      // el checkout no se hizo: todo como estaba. Si ni eso, que se sepa dónde quedaron
+      if (stash) { await git.usarStash(repo, stash, 'pop').catch(() => { vscode.window.showWarningMessage(t('Your changes are still in the stash.')); }); }
       throw e;
     }
     if (stash) { fallo = await git.usarStash(repo, stash, 'pop').then(() => null, motivo); }
@@ -81,14 +82,16 @@ async function elegirRemotoDe(repo, rama) {
 
 async function empujar(repo, arg, con, forzar) {
   const { ref } = await refDe(repo, arg, ['rama']);
-  const up = (await repo.getBranch(ref)).upstream;
+  const seguida = (await repo.getBranch(ref)).upstream;
+  // remoto «.»: sigue a otra rama local, y empujar ahí la reescribiría
+  const up = seguida && seguida.remote !== '.' ? seguida : null;
   const remoto = up ? up.remote : await elegirRemotoDe(repo, ref);
   if (!remoto) { return false; }
   if (forzar && !await confirmar(t('Force push {0} to {1}?', ref, remoto),
     t('Commits on {1} that are not in your {0} are lost. It stops if someone pushed since your last fetch.', ref, remoto), t('Force Push'))) { return false; }
   // upstream con otro nombre: sin «:destino» git empujaría a una rama homónima
   const destino = up && up.name !== ref ? `${ref}:${up.name}` : ref;
-  return con(t('Pushing {0} to {1}…', ref, remoto), () => repo.push(remoto, destino, !up, forzar ? FORCE_WITH_LEASE : undefined));
+  return con(t('Pushing {0} to {1}…', ref, remoto), () => repo.push(remoto, destino, !seguida, forzar ? FORCE_WITH_LEASE : undefined));
 }
 
 const divergen = (local, remota) => new Error(t('{0} and {1} have diverged, and fetch only fast-forwards. Check out {0} and merge or rebase instead.', local, remota));
@@ -123,7 +126,7 @@ const ACCIONES = {
     let local, remoto, rama; // rama: su nombre en el remoto
     if (arg.tipo === 'rama') {
       const up = (await repo.getBranch(ref)).upstream;
-      if (!up) { throw new Error(t('{0} has no upstream branch', ref)); }
+      if (!up || up.remote === '.') { throw new Error(t('{0} has no upstream branch', ref)); }
       [local, remoto, rama] = [ref, up.remote, up.name];
     } else {
       remoto = remotoDe(ref, repo.state.remotes.map(r => r.name));
@@ -141,6 +144,13 @@ const ACCIONES = {
       });
     }
     const existia = refs.some(r => r.completo === PREFIJO.rama + local);
+    if (existia && arg.tipo === 'remota') {
+      // desde la remota: la local tiene que seguirla, o se movería fuera de lo que sigue
+      const up = (await repo.getBranch(local)).upstream;
+      if (up && `${up.remote}/${up.name}` !== remota) { throw new Error(t('{0} tracks {1}, not {2}', local, `${up.remote}/${up.name}`, remota)); }
+    }
+    const otro = (await git.worktrees(repo).catch(() => [])).find(w => w.rama === local);
+    if (otro) { throw new Error(t('{0} is checked out in another worktree: {1}', local, otro.ruta)); }
     return con(titulo, async () => {
       // sin «+» git solo acepta fast-forward
       await repo.fetch({ remote: remoto, ref: `${PREFIJO.rama}${rama}:${PREFIJO.rama}${local}` })

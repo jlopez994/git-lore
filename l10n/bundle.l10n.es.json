@@ -143,5 +143,8 @@
   "{0} is not the current branch": "{0} no es la rama actual",
   "Pulling {0}…": "Haciendo pull de {0}…",
   "{0} has no upstream branch": "{0} no sigue a ninguna rama remota",
-  "Fetching {0} into {1}…": "Trayendo {0} a {1}…"
+  "Fetching {0} into {1}…": "Trayendo {0} a {1}…",
+  "Your changes are still in the stash.": "Tus cambios siguen en el stash.",
+  "{0} tracks {1}, not {2}": "{0} sigue a {1}, no a {2}",
+  "{0} is checked out in another worktree: {1}": "{0} está en uso en otro worktree: {1}"
 }
