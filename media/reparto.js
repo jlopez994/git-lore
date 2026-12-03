@@ -347,7 +347,9 @@
 
   window.addEventListener('message', ({ data: m }) => {
     if (m.tipo === 'error') {
+      datos = null; // ya no hay lista: volver() no debe enseñar el buscador ni buscar la fila
       if (abierta !== null) { volver(); }
+      buscar.hidden = true;
       reparto.removeAttribute('aria-busy');
       reparto.replaceChildren(el('p', 'aviso', m.mensaje));
       return;
