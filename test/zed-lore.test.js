@@ -108,6 +108,10 @@ test('delete keeps an unmerged branch unless confirmed', () => {
   assert.ok(!lore('borrar', 'suelta', 'n\n').ok);
   assert.ok(git('branch', '--list', 'suelta'));
   assert.ok(lore('borrar', 'suelta', 'y\n').ok);
+  git('branch', '-q', 'publicada', 'origin/feature'); git('branch', '-q', '-u', 'origin/main', 'publicada');
+  git('switch', '-qc', 'fusion', 'feature');
+  assert.ok(lore('borrar', 'publicada', 'y\n').ok, 'merged into HEAD but not into its upstream still offers -D');
+  git('switch', '-q', 'main'); git('branch', '-qD', 'fusion');
   assert.strictEqual(git('branch', '--list', 'suelta'), '');
 });
 

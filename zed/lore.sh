@@ -117,8 +117,9 @@ case $accion in
     case $tipo in
       local)
         [ "$nombre" = "$(actual)" ] && fallo "Cannot delete the current branch."
-        git branch -d "$nombre" && exit 0
-        git merge-base --is-ancestor "$completo" HEAD && exit 1
+        if salida=$(LC_ALL=C git branch -d "$nombre" 2>&1); then printf '%s\n' "$salida"; exit 0; fi
+        printf '%s\n' "$salida" >&2
+        case $salida in *"not fully merged"*) ;; *) exit 1 ;; esac
         si "It is not merged. Delete it anyway (its commits will only remain in the reflog)?" || exit 1
         git branch -D "$nombre" ;;
       remota)
