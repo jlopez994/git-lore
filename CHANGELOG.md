@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+- Commit graph: right-click a local branch to push it. If it has no upstream yet, the push sets it (and asks which
+  remote when there are several). `Force Push…` pushes with lease, after asking.
+- Commit graph: `Pull` on the current branch, and `Fetch into Local Branch` on branches you are not on. It brings the
+  local branch up to date with its remote one without switching to it, and only fast-forwards: if they have diverged
+  it says so. From a remote badge it updates the local branch of the same name (creating it, tracking the remote, if
+  there is none), and on the current branch it fetches and fast-forwards.
+- Commit graph: when a checkout stops because your local changes would be overwritten, `Stash & Checkout` stashes them
+  (untracked files too), checks out and applies them again. If they do not apply cleanly they stay in the stash.
+
 ## 0.10.2
 
 - Contributors: suggested merges. The view tells you how many likely duplicates there are, and the lightbulb in its
