@@ -158,5 +158,6 @@
   "Latest commits": "Últimos commits",
   "Show commit {0}": "Ver el commit {0}",
   "No commits on {0}": "Sin commits en {0}",
-  "Show activity of {0}": "Ver la actividad de {0}"
+  "Show activity of {0}": "Ver la actividad de {0}",
+  "That person is no longer in the list": "Esa persona ya no está en la lista"
 }

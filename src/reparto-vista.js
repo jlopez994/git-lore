@@ -138,7 +138,8 @@ function abrir(context, repo, log) {
   async function detalle(clave) {
     if (cancelarDetalle) { cancelarDetalle.cancel(); }
     const p = personas.find(x => claveDePersona(x.correo, x.nombre) === clave);
-    if (!p) { return; }
+    // la lista cambió entre el clic y esto: que el webview no se quede cargando
+    if (!p) { return enviar({ tipo: 'detalle', clave, error: t('That person is no longer in the list') }); }
     const fuente = cancelarDetalle = new vscode.CancellationTokenSource();
     try {
       const commits = await git.actividadDeAutor(repo, p, fuente.token);

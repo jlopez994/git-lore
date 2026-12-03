@@ -43,7 +43,10 @@ function resumirActividad(commits, ahora) {
 
   const fin = claveMes(new Date(ahora));
   const fechas = commits.map(c => c.fecha);
-  const inicio = Math.max(claveMes(new Date(Math.min(...fechas))), fin - MAX_MESES + 1);
+  // reduce y no Math.min(...): un bot con 100k commits desbordaría la pila
+  const primero = fechas.reduce((a, b) => Math.min(a, b));
+  const ultimo = fechas.reduce((a, b) => Math.max(a, b));
+  const inicio = Math.max(claveMes(new Date(primero)), fin - MAX_MESES + 1);
   const meses = Array.from({ length: Math.max(1, fin - inicio + 1) }, (_, i) => ({
     anio: Math.floor((inicio + i) / 12), mes: (inicio + i) % 12, commits: 0,
   }));
@@ -68,8 +71,8 @@ function resumirActividad(commits, ahora) {
     commits: commits.length,
     mas: suma(total, 'mas'),
     menos: suma(total, 'menos'),
-    primero: Math.min(...fechas),
-    ultimo: Math.max(...fechas),
+    primero,
+    ultimo,
     meses,
     ficheros,
     recientes: commits.slice(0, MAX_RECIENTES).map((c, i) => ({ sha: c.sha, fecha: c.fecha, resumen: c.resumen, ...total[i] })),

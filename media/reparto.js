@@ -98,6 +98,7 @@
       dibujo.appendChild(b);
     });
     lienzo.replaceChildren(dibujo);
+    aplicarFiltro(); // nube nueva: las burbujas que no casan vuelven a atenuarse
   }
 
   // hasOwn: alguien sin correo llamado «constructor» no debe leer lo heredado de Object
@@ -327,7 +328,7 @@
   buscar.addEventListener('keydown', e => {
     if (e.key === 'Escape' && buscar.value) { e.preventDefault(); buscar.value = ''; aplicarFiltro(); }
     // Enter con resultados: a la primera persona que casa
-    if (e.key === 'Enter') { /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
+    if (e.key === 'Enter') { e.preventDefault(); /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
   });
   // en document: con el foco en body (tras un clic fuera) Esc también vuelve
@@ -346,6 +347,7 @@
 
   window.addEventListener('message', ({ data: m }) => {
     if (m.tipo === 'error') {
+      if (abierta !== null) { volver(); }
       reparto.removeAttribute('aria-busy');
       reparto.replaceChildren(el('p', 'aviso', m.mensaje));
       return;
