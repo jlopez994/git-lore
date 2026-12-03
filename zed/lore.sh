@@ -23,9 +23,12 @@ clasificar() {
       [ "$n" -gt 0 ] || fallo "Cannot find the ref $1."
       [ "$n" -eq 1 ] || fallo "$1 is both a branch and a tag: run git yourself with the full ref." ;;
   esac
+  case $tipo in local) completo=refs/heads/$nombre ;; remota) completo=refs/remotes/$nombre ;; tag) completo=refs/tags/$nombre ;; esac
+  simbolico=
   [ "$tipo" = remota ] || return 0
   partir "$nombre"
   if [ "$rama" = HEAD ]; then
+    simbolico=$nombre
     nombre=$(git symbolic-ref --short "refs/remotes/$nombre") || fallo "$nombre does not point to a branch."
     partir "$nombre"
   fi
@@ -43,8 +46,10 @@ partir() {
 
 # git switch; if local changes block it, offer to stash them, switch and apply them again
 cambiar() {
-  git switch "$@" && return 0
-  [ -n "$(git status --porcelain)" ] || exit 1
+  # LC_ALL=C so git's message is recognised whatever its language
+  if salida=$(LC_ALL=C git switch "$@" 2>&1); then printf '%s\n' "$salida"; return 0; fi
+  printf '%s\n' "$salida" >&2
+  case $salida in *"would be overwritten"*) ;; *) exit 1 ;; esac
   si "Stash your changes, switch and apply them again?" || exit 1
   antes=$(git rev-parse -q --verify refs/stash)
   git stash push --include-untracked -m "Git Lore: autostash" || exit 1
@@ -65,6 +70,7 @@ case $accion in
     nueva=$(pregunta "New branch name:")
     [ -n "$nueva" ] || fallo "No name given, nothing created."
     git check-ref-format --branch "$nueva" >/dev/null || fallo "\"$nueva\" is not a valid branch name."
+    existe "refs/heads/$nueva" && fallo "The branch $nueva already exists."
     cambiar -c "$nueva" "$objetivo" ;;
 
   checkout-commit) cambiar --detach "$objetivo" ;;
@@ -75,7 +81,7 @@ case $accion in
 
   reset)
     destino=$(actual) || fallo "HEAD is detached: there is no branch to move."
-    antes=$(git rev-parse --short HEAD)
+    antes=$(git rev-parse HEAD)
     case $(pregunta "Move $destino to $(git rev-parse --short "$objetivo"). Mode: [s]oft, [m]ixed or [h]ard (m):") in
       s|soft) modo=soft ;;
       ''|m|mixed) modo=mixed ;;
@@ -104,7 +110,7 @@ case $accion in
   merge)
     clasificar "$objetivo"
     [ "$tipo" = local ] && [ "$nombre" = "$(actual)" ] && fallo "$nombre is the current branch."
-    git merge "$nombre" ;;
+    git merge "$completo" ;;
 
   borrar)
     clasificar "$objetivo"
@@ -112,9 +118,11 @@ case $accion in
       local)
         [ "$nombre" = "$(actual)" ] && fallo "Cannot delete the current branch."
         git branch -d "$nombre" && exit 0
+        git merge-base --is-ancestor "$completo" HEAD && exit 1
         si "It is not merged. Delete it anyway (its commits will only remain in the reflog)?" || exit 1
         git branch -D "$nombre" ;;
       remota)
+        [ -z "$simbolico" ] || fallo "$simbolico is a pointer to $nombre, not a branch: nothing deleted."
         si "This deletes $rama on $remoto for everyone. Sure?" || exit 1
         git push "$remoto" --delete "$rama" ;;
       tag)
@@ -139,7 +147,7 @@ case $accion in
     esac
     [ "$local_" = "$(actual)" ] && fallo "$local_ is the current branch: use Pull."
     # fetch remote branch:local only fast-forwards; otherwise git refuses and touches nothing
-    git fetch "$remoto" "$rama:$local_" ;;
+    git fetch "$remoto" "refs/heads/$rama:refs/heads/$local_" ;;
 
   *) fallo "Unknown action: $accion" ;;
 esac

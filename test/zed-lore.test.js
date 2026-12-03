@@ -86,6 +86,23 @@ test('fetch into a local branch fast-forwards it without switching', () => {
   assert.match(lore('fetch', 'main').salida, /current branch: use Pull/);
 });
 
+test('delete refuses origin/HEAD instead of deleting the default branch on the server', () => {
+  const r = lore('borrar', 'origin/HEAD', 'y\n');
+  assert.ok(!r.ok);
+  assert.match(r.salida, /is a pointer to origin\/main, not a branch/);
+  assert.ok(en(tmp)('--git-dir', servidor, 'rev-parse', '--verify', 'refs/heads/main'));
+});
+
+test('merge takes the branch, not a tag with the same name', () => {
+  git('switch', '-qc', 'base', 'main');
+  git('tag', 'feature', 'main');
+  assert.ok(lore('merge', 'refs/heads/feature').ok);
+  assert.strictEqual(git('rev-parse', 'HEAD'), git('rev-parse', 'refs/heads/feature'));
+  git('tag', '-d', 'feature');
+  git('switch', '-q', 'main');
+  git('branch', '-qD', 'base');
+});
+
 test('delete keeps an unmerged branch unless confirmed', () => {
   git('branch', 'suelta', 'feature');
   assert.ok(!lore('borrar', 'suelta', 'n\n').ok);
