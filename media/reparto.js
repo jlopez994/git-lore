@@ -206,6 +206,13 @@
     };
   }
 
+  // repintar cambia el botón de volver: si tenía el foco, el nuevo lo recoge (si no, Esc dejaría de funcionar)
+  function repintar(p, m) {
+    const tenia = detalle.contains(document.activeElement);
+    const atras = pintarPersona(detalle, p, m, ctxPersona(p));
+    if (tenia) { atras.focus({ preventScroll: true }); }
+  }
+
   function abrir(p) {
     if (!p || !p.clave) { return; }
     ocultarGlobo();
@@ -323,7 +330,8 @@
     if (e.key === 'Enter') { /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
   });
-  detalle.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); volver(); } });
+  // en document: con el foco en body (tras un clic fuera) Esc también vuelve
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && abierta !== null) { e.preventDefault(); volver(); } });
 
   // el alto también depende de la ventana (vh); un panel abierto oculto mide 0 y se dibuja cuando se ve
   let espera;
@@ -351,7 +359,7 @@
     }
     if (m.tipo === 'detalle') {
       const p = datos && datos.personas.find(x => x.clave === m.clave);
-      if (p && abierta === m.clave) { pintarPersona(detalle, p, m, ctxPersona(p)); }
+      if (p && abierta === m.clave) { repintar(p, m); }
       return;
     }
     if (m.tipo !== 'personas') { return; }
@@ -367,7 +375,7 @@
     // otra rama o identidades juntadas: el detalle abierto se vuelve a pedir, o se cierra si esa persona ya no está
     if (abierta !== null) {
       const p = m.personas.find(x => x.clave === abierta);
-      if (p) { vscode.postMessage({ tipo: 'detalle', clave: p.clave }); pintarPersona(detalle, p, null, ctxPersona(p)); } else { volver(); }
+      if (p) { vscode.postMessage({ tipo: 'detalle', clave: p.clave }); repintar(p, null); } else { volver(); }
     }
   });
 

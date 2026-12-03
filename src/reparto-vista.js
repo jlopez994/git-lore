@@ -46,7 +46,7 @@ function html(webview, raizExt, nonce, id) {
     data-vscode-context='{"preventDefaultContextMenuItems": false}'>
 </header>
 <main id="reparto" class="reparto" aria-busy="true"></main>
-<section id="detalle" class="detalle" hidden aria-live="polite"></section>
+<section id="detalle" class="detalle" hidden></section>
 <div id="globo" class="globo" role="tooltip" hidden></div>
 <script nonce="${nonce}">window.TEXTOS = ${JSON.stringify(textos)}; window.PANEL = ${JSON.stringify(id)};</script>
 <script nonce="${nonce}" src="${recurso('burbujas.js')}"></script>
