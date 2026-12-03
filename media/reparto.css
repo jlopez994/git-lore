@@ -16,11 +16,28 @@ body {
   font-size: var(--vscode-font-size);
 }
 
-.cabecera { margin-bottom: 16px; }
+.cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.titulos { flex: 1 1 12em; min-width: 0; }
 .cabecera h1 { margin: 0; overflow: hidden; font-size: 1.15em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .resumen { margin: 4px 0 0; color: var(--suave); font-variant-numeric: tabular-nums; }
 .aviso { color: var(--suave); }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.buscar {
+  flex: 0 1 18em;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--borde));
+  border-radius: 4px;
+  font: inherit;
+  outline: none;
+  transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.buscar::placeholder { color: var(--vscode-input-placeholderForeground); }
+.buscar:focus { border-color: var(--vscode-focusBorder); box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
 
 .reparto { display: grid; gap: 20px; }
 .reparto[aria-busy="true"] {
@@ -35,7 +52,7 @@ body {
 .lienzo { height: clamp(var(--alto), calc(120px + var(--burbujas, 0) * 12px), 60vh); min-width: 0; }
 .nube { display: block; overflow: visible; }
 /* relleno tenue con borde del color: el texto va con la tinta del tema y se lee en claro y en oscuro */
-.burbuja { cursor: default; transform-box: fill-box; transform-origin: center; }
+.burbuja { cursor: pointer; transform-box: fill-box; transform-origin: center; }
 .burbuja circle {
   --tinta: var(--suave);
   fill: color-mix(in srgb, var(--tinta) 32%, var(--fondo));
@@ -47,6 +64,9 @@ body {
 .burbuja.c3 circle { --tinta: var(--c3); } .burbuja.c4 circle { --tinta: var(--c4); } .burbuja.c5 circle { --tinta: var(--c5); }
 .burbuja.activo circle { fill: color-mix(in srgb, var(--tinta) 60%, var(--fondo)); stroke-width: 2.5; }
 .enfocando .burbuja:not(.activo) { opacity: .35; }
+.burbuja { transition: opacity .2s ease-out; }
+.burbuja.fuera { opacity: .12; }
+.enfocando .burbuja.fuera:not(.activo) { opacity: .12; }
 .burbuja text { fill: var(--vscode-foreground); font-size: 12px; text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }
 .burbuja .nombre { font-weight: 600; }
 .burbuja .cuenta { fill: var(--suave); font-size: 11px; }
@@ -79,7 +99,7 @@ body {
 .lista td { padding: 6px 8px; vertical-align: middle; }
 .lista .num { width: 1%; text-align: right; white-space: nowrap; }
 .lista td.lineas { min-width: 8.5em; }
-.lista tbody tr { cursor: default; outline: none; transition: background .15s ease-out; }
+.lista tbody tr { cursor: pointer; outline: none; transition: background .15s ease-out; }
 .lista tbody tr:hover, .lista tbody tr.activo { background: var(--vscode-list-hoverBackground); }
 .lista tbody tr:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .lista td:first-child { border-radius: 4px 0 0 4px; }
@@ -106,6 +126,8 @@ body {
   background: var(--suave);
   transform-origin: left;
 }
+.filtrado { grid-column: 1 / -1; margin: 0; }
+.filtrado:empty { display: none; }
 .mas { color: var(--mas); }
 .menos { color: var(--menos); }
 
@@ -128,7 +150,128 @@ body {
   .lista .lineas { display: none; }
 }
 
+/* detalle de una persona */
+.detalle { display: grid; gap: 20px; animation: entrar .22s var(--salida); }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
+.volver {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px 2px 6px;
+  color: var(--vscode-textLink-foreground);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+  transition: background .15s ease-out, transform .1s ease-out;
+}
+.volver:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
+.volver:active { transform: scale(.97); }
+.volver:focus-visible, .commit:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.volver .flecha { transition: transform .15s var(--salida); }
+.volver:hover .flecha { transform: translateX(-3px); }
+
+.quien { display: grid; gap: 2px; min-width: 0; }
+.quien h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.6em; font-weight: 600; line-height: 1.2; }
+.quien h2 .texto { min-width: 0; overflow-wrap: anywhere; }
+.quien .muestra { width: 14px; height: 14px; }
+.quien .correo { margin-left: 24px; }
+.quien .muestra { background: var(--tinta); }
+/* el color de la persona tiñe barras y meses */
+.detalle { --tinta: var(--suave); }
+.detalle.c0 { --tinta: var(--c0); } .detalle.c1 { --tinta: var(--c1); } .detalle.c2 { --tinta: var(--c2); }
+.detalle.c3 { --tinta: var(--c3); } .detalle.c4 { --tinta: var(--c4); } .detalle.c5 { --tinta: var(--c5); }
+
+.cargando {
+  height: 220px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--vscode-foreground) 6%, transparent) 50%, transparent 100%) 0 0 / 200% 100%;
+  animation: brillo 1.4s linear infinite;
+}
+
+/* cifras grandes arriba: lo primero que se lee */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 12px; margin: 0; }
+.cifra { padding: 10px 12px; border: 1px solid var(--borde); border-radius: 6px; background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent); }
+.cifra dt { color: var(--suave); font-size: .9em; }
+.cifra dd { display: grid; margin: 4px 0 0; font-size: 1.35em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cifra dd small { color: var(--suave); font-size: .7em; font-weight: 400; }
+.cifra .lineas { font-size: .85em; }
+
+.detalle h3 { margin: 0; font-size: 1em; font-weight: 600; }
+.meses { display: grid; gap: 8px; margin: 0; }
+.meses figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.meses figcaption small { color: var(--suave); }
+.barras, .ejes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.barras { align-items: end; height: 120px; border-bottom: 1px solid var(--borde); }
+.mes { display: flex; align-items: flex-end; height: 100%; border-radius: 2px 2px 0 0; transition: background .15s ease-out; }
+.mes:hover { background: var(--vscode-list-hoverBackground); }
+.mes i {
+  display: block;
+  width: 100%;
+  height: calc(var(--parte) * 100%);
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--tinta) 75%, transparent);
+  transform-origin: bottom;
+  animation: subir .5s var(--salida) var(--retardo) both;
+}
+.mes.vacio i { min-height: 0; }
+.mes:hover i { background: var(--tinta); }
+@keyframes subir { from { transform: scaleY(0); } }
+.ejes span { overflow: visible; color: var(--suave); font-size: 11px; white-space: nowrap; }
+
+.columnas { display: grid; gap: 20px; }
+.bloque { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.ficheros, .commits { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ficheros li, .commits li { animation: entrar .3s var(--salida) var(--retardo) both; }
+.ficheros li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.ficheros li:hover { background: var(--vscode-list-hoverBackground); }
+/* se recorta la carpeta antes que el nombre */
+.ruta { display: flex; min-width: 0; white-space: nowrap; }
+.ruta .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--suave); text-overflow: ellipsis; }
+.ruta b { flex: 0 0 auto; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.ficheros .num { color: var(--suave); }
+.ficheros .barra { grid-column: 1 / -1; margin: 2px 0 0; }
+.ficheros .barra i { background: var(--tinta); }
+.commit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease-out;
+}
+.commit:hover { background: var(--vscode-list-hoverBackground); }
+.commit:active { transform: scale(.995); }
+.commit .resumen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commit .cuando { color: var(--suave); white-space: nowrap; }
+.commit .lineas { grid-column: 1 / -1; font-size: .9em; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 900px) {
+  .columnas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reparto[aria-busy="true"], .animar .burbuja, .animar .barra i, .globo { animation: none !important; }
-  .burbuja circle, .lista tbody tr { transition: none; }
+  .reparto[aria-busy="true"], .animar .burbuja, .animar .barra i, .globo, .detalle, .cargando, .mes i,
+  .ficheros li, .commits li { animation: none !important; }
+  .burbuja, .burbuja circle, .lista tbody tr, .volver, .volver .flecha, .commit, .buscar { transition: none; }
 }

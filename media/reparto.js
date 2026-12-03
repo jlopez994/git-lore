@@ -12,6 +12,9 @@
   const titulo = document.getElementById('titulo');
   const resumen = document.getElementById('resumen');
   const globo = document.getElementById('globo');
+  const buscar = /** @type {HTMLInputElement} */ (document.getElementById('buscar'));
+  const detalle = document.getElementById('detalle');
+  const { pintar: pintarPersona } = /** @type {any} */ (window).PERSONA;
   const lengua = document.documentElement.lang || undefined;
   const numero = new Intl.NumberFormat(lengua);
   const compacto = new Intl.NumberFormat(lengua, { notation: 'compact', maximumFractionDigits: 1 });
@@ -27,6 +30,8 @@
   /** @type {HTMLElement | null} */
   let lienzo = null;
   let pintado = '';
+  let abierta = null; // clave de la persona cuyo detalle se ve
+  let scrollLista = 0;
 
   const fmt = (s, ...v) => v.reduce((r, x, i) => r.replace(`{${i}}`, String(x)), s);
   const cuantos = (n, uno, varios) => (n === 1 ? uno : fmt(varios, numero.format(n)));
@@ -39,6 +44,8 @@
     e.dataset.vscodeContext = JSON.stringify({ webviewSection: 'persona', panel: window.PANEL, nombre: p.nombre, correo: p.correo, preventDefaultContextMenuItems: true });
   };
   const tono = color => (color === null ? 'otros' : `c${color}`);
+  // sin tildes ni mayúsculas: «jose» encuentra a «José»
+  const normalizar = s => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
   function el(tag, clase, texto) {
     const e = document.createElement(tag);
@@ -135,6 +142,7 @@
       const fila = el('tr', `persona ${tono(p.color)}`);
       menuDe(fila, p);
       fila.tabIndex = 0;
+      fila.title = fmt(T.verDetalle, p.nombre);
       fila.dataset.p = String(i);
       fila.dataset.b = String(Math.min(i, grupos.length - 1));
       const autor = el('td', 'autor');
@@ -154,12 +162,81 @@
       cuerpo.appendChild(fila);
     });
 
-    reparto.append(lienzo, tabla);
+    const filtrado = el('p', 'aviso filtrado');
+    filtrado.setAttribute('aria-live', 'polite');
+    reparto.append(lienzo, tabla, filtrado);
     reparto.classList.toggle('animar', animar && !quieto.matches);
     animar = false;
     pintado = ''; // lienzo nuevo: si ahora mide 0 (panel oculto), el ResizeObserver lo dibuja al volver
     observador.observe(lienzo);
     dibujarBurbujas();
+    aplicarFiltro();
+  }
+
+  // filas que no casan se ocultan; sus burbujas se atenúan para no mover la nube
+  function aplicarFiltro() {
+    if (!datos || !datos.personas.length) { return; }
+    const q = normalizar(buscar.value.trim());
+    const casa = p => !q || normalizar(p.nombre).includes(q) || normalizar(p.correo).includes(q);
+    let n = 0;
+    reparto.querySelectorAll('tr[data-p]').forEach(f => {
+      const si = casa(datos.personas[Number(/** @type {HTMLElement} */ (f).dataset.p)]);
+      /** @type {HTMLElement} */ (f).hidden = !si;
+      if (si) { n++; }
+    });
+    reparto.querySelectorAll('.burbuja').forEach(b => {
+      b.classList.toggle('fuera', !!q && !grupos[Number(/** @type {HTMLElement} */ (b).dataset.b)].miembros.some(casa));
+    });
+    reparto.classList.toggle('filtrando', !!q);
+    const aviso = reparto.querySelector('.filtrado');
+    if (aviso) { aviso.textContent = !q ? '' : n ? fmt(T.coinciden, numero.format(n), numero.format(datos.personas.length)) : fmt(T.nadie, buscar.value.trim()); }
+  }
+
+  // con View Transitions si las hay: la fila se convierte en la cabecera del detalle
+  function transicion(cambio) {
+    const doc = /** @type {any} */ (document);
+    if (quieto.matches || !doc.startViewTransition) { cambio(); return; }
+    doc.startViewTransition(cambio);
+  }
+
+  function ctxPersona(p) {
+    return {
+      T, lengua, numero, rama: datos && datos.rama, tono: tono(p.color), volver,
+      abrirCommit: sha => vscode.postMessage({ tipo: 'commit', sha }),
+    };
+  }
+
+  function abrir(p) {
+    if (!p || !p.clave) { return; }
+    ocultarGlobo();
+    abierta = p.clave;
+    scrollLista = scrollY;
+    vscode.postMessage({ tipo: 'detalle', clave: p.clave });
+    transicion(() => {
+      reparto.hidden = true;
+      buscar.hidden = true;
+      detalle.hidden = false;
+      const atras = pintarPersona(detalle, p, null, ctxPersona(p));
+      scrollTo(0, 0);
+      atras.focus({ preventScroll: true });
+    });
+  }
+
+  function volver() {
+    if (abierta === null) { return; }
+    const clave = abierta;
+    abierta = null;
+    vscode.postMessage({ tipo: 'volver' });
+    transicion(() => {
+      detalle.hidden = true;
+      detalle.replaceChildren();
+      reparto.hidden = false;
+      buscar.hidden = !datos || datos.personas.length < 2;
+      if (pintado === '') { dibujarBurbujas(); } // oculto no se pudo medir
+      scrollTo(0, scrollLista);
+      const i = datos ? datos.personas.findIndex(x => x.clave === clave) : -1;
+      /** @type {HTMLElement | null} */ (reparto.querySelector(`tr[data-p="${i}"]`))?.focus({ preventScroll: true });
+    });
   }
 
   function mostrarGlobo(g, persona) {
@@ -223,10 +300,30 @@
   });
   // flechas: de una persona a la siguiente sin tabular por toda la lista
   reparto.addEventListener('keydown', e => {
-    const fila = /** @type {Element} */ (e.target).closest('tr[data-p]');
-    const destino = fila && { ArrowDown: fila.nextElementSibling, ArrowUp: fila.previousElementSibling }[e.key];
-    if (destino) { e.preventDefault(); /** @type {HTMLElement} */ (destino).focus(); }
+    const fila = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('tr[data-p]'));
+    if (!fila) { return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(datos.personas[Number(fila.dataset.p)]); return; }
+    const hermano = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key];
+    if (!hermano) { return; }
+    let destino = fila[hermano];
+    while (destino && destino.hidden) { destino = destino[hermano]; }
+    if (destino) { e.preventDefault(); destino.focus(); }
   });
+  // clic en una fila o en la burbuja de una sola persona: su detalle
+  reparto.addEventListener('click', e => {
+    const o = objetivo(e);
+    if (!o) { return; }
+    const g = grupos[o[1]];
+    abrir(o[0] !== null ? datos.personas[o[0]] : g && g.miembros.length === 1 ? g.miembros[0] : null);
+  });
+  buscar.addEventListener('input', aplicarFiltro);
+  buscar.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && buscar.value) { e.preventDefault(); buscar.value = ''; aplicarFiltro(); }
+    // Enter con resultados: a la primera persona que casa
+    if (e.key === 'Enter') { /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); /** @type {HTMLElement | null} */ (reparto.querySelector('tr[data-p]:not([hidden])'))?.focus(); }
+  });
+  detalle.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); volver(); } });
 
   // el alto también depende de la ventana (vh); un panel abierto oculto mide 0 y se dibuja cuando se ve
   let espera;
@@ -252,15 +349,26 @@
       });
       return;
     }
+    if (m.tipo === 'detalle') {
+      const p = datos && datos.personas.find(x => x.clave === m.clave);
+      if (p && abierta === m.clave) { pintarPersona(detalle, p, m, ctxPersona(p)); }
+      return;
+    }
     if (m.tipo !== 'personas') { return; }
     datos = m;
     lineas = null;
+    buscar.hidden = abierta !== null || m.personas.length < 2;
     titulo.textContent = m.repo;
     const suma = m.personas.reduce((n, p) => n + p.commits, 0);
     const partes = [cuantos(suma, T.unCommit, T.commits), cuantos(m.personas.length, T.unAutor, T.autores)];
     if (m.rama) { partes.push(fmt(T.enRama, m.rama)); }
     resumen.textContent = partes.join(' · ');
     pintar();
+    // otra rama o identidades juntadas: el detalle abierto se vuelve a pedir, o se cierra si esa persona ya no está
+    if (abierta !== null) {
+      const p = m.personas.find(x => x.clave === abierta);
+      if (p) { vscode.postMessage({ tipo: 'detalle', clave: p.clave }); pintarPersona(detalle, p, null, ctxPersona(p)); } else { volver(); }
+    }
   });
 
   vscode.postMessage({ tipo: 'listo' });

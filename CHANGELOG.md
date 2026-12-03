@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- Contributors chart: a search box finds people by name or email, without minding accents or case. The table keeps
+  only the matches and the other bubbles fade out.
+- Contributors chart: click a bubble or a row (or press Enter on it) to open that person's activity: commits and lines
+  added and deleted, first and last commit, commits per month (up to the last three years), the files they change
+  most and their latest commits. Click a commit to see its files. Esc or `All contributors` goes back to everyone.
+
 ## 0.11.0
 
 - Commit graph: right-click a local branch to push it. If it has no upstream yet, the push sets it (and asks which

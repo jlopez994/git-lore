@@ -21,7 +21,11 @@ No account, no sign-in, no trial, no paywall, no telemetry. MIT licensed.
   branch, by number of commits. Expand a person to see their commits; click one for its files and diffs. The chart
   icon in its title or the Contributors button in the status bar (`Show Contributors Chart`) opens a bubble per
   person, sized by their commits, with a table of everyone's commits, share and lines added and deleted. Hover a
-  bubble or a row for the details.
+  bubble or a row for the details, and type in the search box to find someone by name or email (accents and case
+  don't matter).
+  - *One person's activity:* click a bubble or a row (or press Enter) to see their commits per month, first and last
+    commit, lines added and deleted, the files they change most and their latest commits, each of which opens its
+    files. Esc or `All contributors` goes back.
   - *Which repository:* the view follows the active editor. With several repositories open, the repository button in
     its title pins the one you want (and `Follow the active editor` unpins it).
   - *Same person, several identities:* hover a person and click the merge button (or right-click it and choose `Merge Into…`) to count their commits as
