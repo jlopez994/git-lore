@@ -9,6 +9,7 @@ const {
   parsearBlame, parsearLog, parsearShortlog, parsearLineasPorAutor, FORMATO_AUTOR, parsearIdentidades, FORMATO_IDENTIDAD, parsearDiff, parsearNumstat, parsearStash, parsearWorktrees, FORMATO_LOG, FORMATO_SHA, FORMATO_STASH,
 } = require('./nucleo/parseo');
 const { webDeRemoto, elegirRemoto } = require('./nucleo/remotos');
+const { FORMATO_ACTIVIDAD, parsearActividad } = require('./nucleo/actividad');
 
 const t = vscode.l10n.t;
 let api;
@@ -232,13 +233,24 @@ async function lineasPorAutor(repo, token) {
 
 // con correo: «<correo>» literal (--fixed-strings: un «+» no es regex), sin distinguir mayúsculas como al agrupar.
 // sin correo git guarda «Nombre <>»: se ancla entera con regex escapada, o «Anabel» casaría con «Ana Anabel <>»
-async function commitsDeAutor(repo, autor, limite = 200) {
+function filtroDeAutor(autor) {
   const escapar = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const patron = autor.correo
     ? ['--fixed-strings', `--author=<${autor.correo}>`]
     : ['--extended-regexp', `--author=^${escapar(autor.nombre)} <>$`];
+  return ['--regexp-ignore-case', ...patron];
+}
+
+async function commitsDeAutor(repo, autor, limite = 200) {
   return parsearLog(await ejecutar(repo.rootUri.fsPath,
-    [...await conMailmap(repo), 'log', 'HEAD', '--regexp-ignore-case', ...patron, `-n${limite}`, `--format=${FORMATO_LOG}`]));
+    [...await conMailmap(repo), 'log', 'HEAD', ...filtroDeAutor(autor), `-n${limite}`, `--format=${FORMATO_LOG}`]));
+}
+
+// toda su historia en HEAD con líneas por fichero. Los merges cuentan como commit y no suman líneas, como en el gráfico
+async function actividadDeAutor(repo, autor, token) {
+  if (!repo.state.HEAD || !repo.state.HEAD.commit) { return []; }
+  return parsearActividad(await ejecutar(repo.rootUri.fsPath,
+    [...await conMailmap(repo), 'log', 'HEAD', ...filtroDeAutor(autor), '--numstat', `--format=${FORMATO_ACTIVIDAD}`], { token }));
 }
 
 async function stashes(repo) {
@@ -343,7 +355,7 @@ function uriEnRevision(repo, ruta, ref) {
 
 module.exports = {
   ALCANCES, obtenerApi, repoDe, rutaRelativa, resolverRef, blame, mensaje, historial, lineasDeFichero, ficherosDeCommit, grafo, refs, diferencias, webDe,
-  uriEnRevision, cherryPick, revertir, resetear, crearTag, restaurarFichero, conUpstream, guardarCambios, avanzar, stashes, worktrees, usarStash, firmaDeRefs, dirComun, autores, lineasPorAutor, commitsDeAutor, ErrorGit,
+  uriEnRevision, cherryPick, revertir, resetear, crearTag, restaurarFichero, conUpstream, guardarCambios, avanzar, stashes, worktrees, usarStash, firmaDeRefs, dirComun, autores, lineasPorAutor, commitsDeAutor, actividadDeAutor, ErrorGit,
   fijarDirMailmap, rutaMailmap, esMailmap, leerMailmap, escribirMailmap, identidades, onDidChangeMailmap: cambioMailmap.event,
   avisarMailmap: raiz => cambioMailmap.fire(raiz),
 };

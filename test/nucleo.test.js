@@ -404,3 +404,46 @@ test('identidades: sugiere quién puede ser la misma persona y por qué', () => 
   assert.strictEqual(u[0].destino, ana);
   assert.deepStrictEqual(new Set(u[0].origenes), new Set([anaGh, anaCasa]));
 });
+
+test('actividad: renombrados de numstat cuentan para la ruta nueva', () => {
+  const { rutaFinal } = require('../src/nucleo/actividad');
+  assert.strictEqual(rutaFinal('src/a.js'), 'src/a.js');
+  assert.strictEqual(rutaFinal('viejo.js => nuevo.js'), 'nuevo.js');
+  assert.strictEqual(rutaFinal('src/{a => b}/f.js'), 'src/b/f.js');
+  assert.strictEqual(rutaFinal('src/{ => sub}/f.js'), 'src/sub/f.js');
+  assert.strictEqual(rutaFinal('src/{sub => }/f.js'), 'src/f.js');
+  assert.strictEqual(rutaFinal('{a => b}/f.js'), 'b/f.js');
+});
+
+test('actividad: totales, meses, ficheros y últimos commits de una persona', () => {
+  const { parsearActividad, resumirActividad } = require('../src/nucleo/actividad');
+  const s = n => n.toString(16).padStart(40, '0');
+  const seg = fecha => Math.floor(new Date(fecha).getTime() / 1000);
+  const texto = [
+    `\x1e${s(3)}\x1f${seg('2026-03-10T12:00')}\x1fArregla\x1fcon separador\n\n2\t1\tsrc/a.js\n-\t-\tlogo.png\n`,
+    `\x1e${s(2)}\x1f${seg('2026-03-02T12:00')}\x1fMerge\n`, // merge: cuenta como commit, sin líneas
+    `\x1e${s(1)}\x1f${seg('2026-01-15T12:00')}\x1fEmpieza\n\n10\t0\tsrc/{viejo => a}.js\n5\t0\tREADME.md\n`,
+  ].join('');
+  const commits = parsearActividad(texto);
+  assert.strictEqual(commits.length, 3);
+  assert.strictEqual(commits[0].resumen, 'Arregla\x1fcon separador');
+  assert.deepStrictEqual(commits[0].ficheros[1], { ruta: 'logo.png', mas: 0, menos: 0 });
+  const r = resumirActividad(commits, new Date('2026-04-20T12:00').getTime());
+  assert.strictEqual(r.commits, 3);
+  assert.deepStrictEqual([r.mas, r.menos], [17, 1]);
+  assert.strictEqual(r.primero, seg('2026-01-15T12:00') * 1000);
+  assert.strictEqual(r.ultimo, seg('2026-03-10T12:00') * 1000);
+  assert.deepStrictEqual(r.meses.map(m => [m.mes, m.commits]), [[0, 1], [1, 0], [2, 2], [3, 0]]);
+  assert.deepStrictEqual(r.ficheros[0], { ruta: 'src/a.js', commits: 2, mas: 12, menos: 1 });
+  assert.deepStrictEqual(r.recientes.map(c => [c.sha, c.mas, c.menos]), [[s(3), 2, 1], [s(2), 0, 0], [s(1), 15, 0]]);
+});
+
+test('actividad: como mucho 36 meses y sin commits todo vacío', () => {
+  const { resumirActividad } = require('../src/nucleo/actividad');
+  const viejo = { sha: 'a', fecha: new Date('2015-05-01T12:00').getTime(), resumen: '', ficheros: [] };
+  const r = resumirActividad([viejo], new Date('2026-04-20T12:00').getTime());
+  assert.strictEqual(r.meses.length, 36);
+  assert.strictEqual(r.meses.reduce((n, m) => n + m.commits, 0), 0);
+  assert.strictEqual(r.commits, 1);
+  assert.deepStrictEqual(resumirActividad([], 0).meses, []);
+});

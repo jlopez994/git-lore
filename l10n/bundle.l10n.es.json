@@ -146,5 +146,18 @@
   "Fetching {0} into {1}…": "Trayendo {0} a {1}…",
   "Your changes are still in the stash.": "Tus cambios siguen en el stash.",
   "{0} tracks {1}, not {2}": "{0} sigue a {1}, no a {2}",
-  "{0} is checked out in another worktree: {1}": "{0} está en uso en otro worktree: {1}"
+  "{0} is checked out in another worktree: {1}": "{0} está en uso en otro worktree: {1}",
+  "Search by name or email": "Buscar por nombre o correo",
+  "No one matches «{0}»": "Nadie coincide con «{0}»",
+  "{0} of {1}": "{0} de {1}",
+  "All contributors": "Todos los colaboradores",
+  "First commit": "Primer commit",
+  "Last commit": "Último commit",
+  "Commits per month": "Commits por mes",
+  "Most changed files": "Ficheros que más cambia",
+  "Latest commits": "Últimos commits",
+  "Show commit {0}": "Ver el commit {0}",
+  "No commits on {0}": "Sin commits en {0}",
+  "Show activity of {0}": "Ver la actividad de {0}",
+  "That person is no longer in the list": "Esa persona ya no está en la lista"
 }
