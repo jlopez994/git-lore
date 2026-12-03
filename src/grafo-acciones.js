@@ -136,18 +136,18 @@ const ACCIONES = {
     }
     const remota = `${remoto}/${rama}`;
     const titulo = t('Fetching {0} into {1}…', remota, local);
+    const existia = refs.some(r => r.completo === PREFIJO.rama + local);
+    if (existia && arg.tipo === 'remota') {
+      // desde la remota: la local tiene que seguirla, o se movería fuera de lo que sigue
+      const up = (await repo.getBranch(local)).upstream;
+      if (up && `${up.remote}/${up.name}` !== remota) { throw new Error(t('{0} tracks {1}, not {2}', local, `${up.remote}/${up.name}`, remota)); }
+    }
     // git no hace fetch sobre la rama del checkout: se trae y se avanza con fast-forward, que es lo mismo
     if (repo.state.HEAD && repo.state.HEAD.name === local) {
       return con(titulo, async () => {
         await repo.fetch({ remote: remoto, ref: rama });
         await git.avanzar(repo, PREFIJO.remota + remota).catch(e => { throw /fast-forward/i.test(e.message) ? divergen(local, remota) : e; });
       });
-    }
-    const existia = refs.some(r => r.completo === PREFIJO.rama + local);
-    if (existia && arg.tipo === 'remota') {
-      // desde la remota: la local tiene que seguirla, o se movería fuera de lo que sigue
-      const up = (await repo.getBranch(local)).upstream;
-      if (up && `${up.remote}/${up.name}` !== remota) { throw new Error(t('{0} tracks {1}, not {2}', local, `${up.remote}/${up.name}`, remota)); }
     }
     const otro = (await git.worktrees(repo).catch(() => [])).find(w => w.rama === local);
     if (otro) { throw new Error(t('{0} is checked out in another worktree: {1}', local, otro.ruta)); }
