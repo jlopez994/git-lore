@@ -100,6 +100,33 @@ action in the commit graph (checkout, branch, tag, merge, cherry-pick, revert, r
 push, pull),
 and the destructive ones ask first. It sends nothing anywhere and has no telemetry.
 
+## Zed
+
+Zed extensions cannot add UI, but Zed's own Git Graph runs global tasks tagged `git-command` from its right-click menu,
+under *Custom Commands*. [`zed/`](zed/) brings the Git Lore graph actions Zed lacks there:
+
+- *On a branch or tag badge:* check out (a remote branch creates the local one that tracks it), merge into the current
+  branch, fetch into a local branch without switching to it (fast-forward only), and delete (an unmerged branch, a
+  remote branch or a tag asks first).
+- *On a commit:* create a branch there, check it out detached, cherry-pick, revert, and reset the current branch to it
+  (soft, mixed or hard; hard asks first, and it prints the command that undoes it).
+- A checkout blocked by local changes offers to stash them, switch and apply them again.
+
+Questions are answered in Zed's terminal. Needs Git (on Windows, Git for Windows: the script runs in its `sh`).
+
+1. Copy `zed/lore.sh` to `~/.config/zed-lore/lore.sh` (on Windows, `%USERPROFILE%\.config\zed-lore\lore.sh`).
+   On Windows, in PowerShell:
+
+   ```powershell
+   $d = "$env:USERPROFILE\.config\zed-lore"; New-Item -ItemType Directory -Force $d | Out-Null
+   Invoke-WebRequest https://raw.githubusercontent.com/jlopez994/git-lore/main/zed/lore.sh -OutFile "$d\lore.sh"
+   ```
+
+   Keep its LF line endings: `sh` does not run it with CRLF.
+2. Add the entries of `zed/tasks.json` to your global tasks file (`zed: open tasks`; on Windows
+   `%APPDATA%\Zed\tasks.json`), keeping the tasks you already have. Project tasks (`.zed/tasks.json`) do not show up in
+   the Git Graph.
+
 ## Contributing
 
 Issues and pull requests are welcome at <https://github.com/jlopez994/git-lore>. Run the tests with `npm test`.

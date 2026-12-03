@@ -1,0 +1,155 @@
+[
+  {
+    "label": "Checkout $ZED_GIT_REF",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "checkout",
+      "$ZED_GIT_REF"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "on_success",
+    "show_command": false
+  },
+  {
+    "label": "Merge $ZED_GIT_REF into current branch",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "merge",
+      "$ZED_GIT_REF"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  },
+  {
+    "label": "Fetch into $ZED_GIT_REF without switching",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "fetch",
+      "$ZED_GIT_REF"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  },
+  {
+    "label": "Delete $ZED_GIT_REF…",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "borrar",
+      "$ZED_GIT_REF"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  },
+  {
+    "label": "Create branch at $ZED_GIT_SHA_SHORT…",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "rama",
+      "$ZED_GIT_SHA"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "on_success",
+    "show_command": false
+  },
+  {
+    "label": "Checkout $ZED_GIT_SHA_SHORT (detached)",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "checkout-commit",
+      "$ZED_GIT_SHA"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "on_success",
+    "show_command": false
+  },
+  {
+    "label": "Cherry-pick $ZED_GIT_SHA_SHORT",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "cherry-pick",
+      "$ZED_GIT_SHA"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  },
+  {
+    "label": "Revert $ZED_GIT_SHA_SHORT",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "revert",
+      "$ZED_GIT_SHA"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  },
+  {
+    "label": "Reset current branch to $ZED_GIT_SHA_SHORT…",
+    "command": "git",
+    "args": [
+      "-c",
+      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "lore",
+      "reset",
+      "$ZED_GIT_SHA"
+    ],
+    "tags": [
+      "git-command"
+    ],
+    "reveal": "always",
+    "hide": "never",
+    "show_command": false
+  }
+]

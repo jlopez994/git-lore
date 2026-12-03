@@ -7,3 +7,4 @@ scripts/**
 node_modules/**
 *.vsix
 images/*.svg
+zed/**
