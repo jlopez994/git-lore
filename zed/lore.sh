@@ -1,6 +1,7 @@
 #!/bin/sh
 # Actions for the "Custom Commands" menu of Zed's Git Graph. tasks.json runs them as
-# `git -c alias.lore='!sh ~/.config/zed-lore/lore.sh' lore <action> <sha|ref>`, so Git's own sh runs them, on Windows too.
+# `git -c alias.lore=!~/.config/zed-lore/lore.sh lore <action> <sha|ref>`, so Git's own sh runs them, on Windows too.
+# No spaces in that argument: PowerShell 7 splits it and expands the ~ of the second half.
 set -u
 
 fallo() { printf '%s\n' "$*" >&2; exit 1; }

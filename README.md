@@ -122,7 +122,8 @@ Questions are answered in Zed's terminal. Needs Git (on Windows, Git for Windows
    Invoke-WebRequest https://raw.githubusercontent.com/jlopez994/git-lore/main/zed/lore.sh -OutFile "$d\lore.sh"
    ```
 
-   Keep its LF line endings: `sh` does not run it with CRLF.
+   Keep its LF line endings: `sh` does not run it with CRLF. On macOS and Linux, make it executable (also when updating
+   an existing copy): `chmod +x ~/.config/zed-lore/lore.sh`.
 2. Add the entries of `zed/tasks.json` to your global tasks file (`zed: open tasks`; on Windows
    `%APPDATA%\Zed\tasks.json`), keeping the tasks you already have. Project tasks (`.zed/tasks.json`) do not show up in
    the Git Graph.
