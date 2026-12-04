@@ -32,6 +32,7 @@ clasificar() {
     simbolico=$nombre
     nombre=$(git symbolic-ref --short "refs/remotes/$nombre") || fallo "$nombre does not point to a branch."
     partir "$nombre"
+    completo=refs/remotes/$nombre
   fi
 }
 
@@ -100,11 +101,19 @@ case $accion in
       local) cambiar "$nombre" ;;
       tag) cambiar --detach "$nombre" ;;
       remota)
-        if existe "refs/heads/$rama"; then
-          echo "The local branch $rama already exists: switching to it."
-          cambiar "$rama"
-        else
+        git fetch "$remoto" "+refs/heads/$rama:$completo" || echo "Could not fetch $nombre: using the copy from the last fetch."
+        if ! existe "refs/heads/$rama"; then
           cambiar -c "$rama" --track "$nombre"
+          exit 0
+        fi
+        cambiar "$rama"
+        # the local branch brings in the remote one only when that is a fast-forward
+        if git merge-base --is-ancestor HEAD "$completo"; then
+          git merge --ff-only "$completo"
+        elif git merge-base --is-ancestor "$completo" HEAD; then
+          echo "$rama is already ahead of $nombre: nothing to bring in."
+        else
+          echo "$rama and $nombre have diverged: left as is. Use \"Merge $nombre into current branch\" to join them."
         fi ;;
     esac ;;
 
