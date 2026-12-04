@@ -4,7 +4,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "checkout",
       "$ZED_GIT_REF"
@@ -21,7 +21,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "merge",
       "$ZED_GIT_REF"
@@ -38,7 +38,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "fetch",
       "$ZED_GIT_REF"
@@ -55,7 +55,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "borrar",
       "$ZED_GIT_REF"
@@ -72,7 +72,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "rama",
       "$ZED_GIT_SHA"
@@ -89,7 +89,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "checkout-commit",
       "$ZED_GIT_SHA"
@@ -106,7 +106,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "cherry-pick",
       "$ZED_GIT_SHA"
@@ -123,7 +123,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "revert",
       "$ZED_GIT_SHA"
@@ -140,7 +140,7 @@
     "command": "git",
     "args": [
       "-c",
-      "alias.lore=!sh ~/.config/zed-lore/lore.sh",
+      "alias.lore=!~/.config/zed-lore/lore.sh",
       "lore",
       "reset",
       "$ZED_GIT_SHA"

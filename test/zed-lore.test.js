@@ -11,6 +11,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zed-lore-'));
 const home = path.join(tmp, 'home');
 fs.mkdirSync(path.join(home, '.config', 'zed-lore'), { recursive: true });
 fs.copyFileSync(path.join(__dirname, '..', 'zed', 'lore.sh'), path.join(home, '.config', 'zed-lore', 'lore.sh'));
+fs.chmodSync(path.join(home, '.config', 'zed-lore', 'lore.sh'), 0o755);
 const tareas = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'zed', 'tasks.json'), 'utf8'));
 const alias = tareas[0].args[1];
 
@@ -41,9 +42,11 @@ gitO('push', '-q', 'origin', 'deploy/prod');
 en(tmp)('clone', '-q', servidor, repo);
 
 test('every task points at an action the script knows', () => {
+  // Zed may pass args unquoted: PowerShell would split one with spaces
   const acciones = fs.readFileSync(path.join(home, '.config', 'zed-lore', 'lore.sh'), 'utf8');
   for (const t of tareas) {
     assert.deepStrictEqual(t.tags, ['git-command']);
+    for (const arg of t.args) { assert.doesNotMatch(arg, /\s/, `${t.label}: ${arg}`); }
     assert.match(acciones, new RegExp(`^  ${t.args[3]}\\)`, 'm'), t.label);
   }
 });
