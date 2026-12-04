@@ -13,7 +13,7 @@
       "git-command"
     ],
     "reveal": "always",
-    "hide": "on_success",
+    "hide": "never",
     "show_command": false
   },
   {
@@ -81,7 +81,7 @@
       "git-command"
     ],
     "reveal": "always",
-    "hide": "on_success",
+    "hide": "never",
     "show_command": false
   },
   {

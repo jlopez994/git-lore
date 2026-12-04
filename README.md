@@ -105,8 +105,8 @@ and the destructive ones ask first. It sends nothing anywhere and has no telemet
 Zed extensions cannot add UI, but Zed's own Git Graph runs global tasks tagged `git-command` from its right-click menu,
 under *Custom Commands*. [`zed/`](zed/) brings the Git Lore graph actions Zed lacks there:
 
-- *On a branch or tag badge:* check out (a remote branch creates the local one that tracks it), merge into the current
-  branch, fetch into a local branch without switching to it (fast-forward only), and delete (an unmerged branch, a
+- *On a branch or tag badge:* check out (a remote branch is fetched first; it creates the local one that tracks it or,
+  if that exists, switches to it and fast-forwards it), merge into the current branch, fetch into a local branch without switching to it (fast-forward only), and delete (an unmerged branch, a
   remote branch or a tag asks first).
 - *On a commit:* create a branch there, check it out detached, cherry-pick, revert, and reset the current branch to it
   (soft, mixed or hard; hard asks first, and it prints the command that undoes it).
