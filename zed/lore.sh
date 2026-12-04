@@ -32,6 +32,7 @@ clasificar() {
     simbolico=$nombre
     nombre=$(git symbolic-ref --short "refs/remotes/$nombre") || fallo "$nombre does not point to a branch."
     partir "$nombre"
+    completo=refs/remotes/$nombre
   fi
 }
 

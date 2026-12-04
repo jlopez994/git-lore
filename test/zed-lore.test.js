@@ -70,26 +70,31 @@ test('checkout of another remote\'s branch switches to the local one and fast-fo
   en(tmp)('clone', '-q', upstream, formador);
   const gitF = en(formador);
   escribir(formador, 'e.txt', 'e\n'); gitF('add', '.'); gitF('commit', '-qm', 'del formador'); gitF('push', '-q', 'origin', 'main');
-  git('switch', '-q', 'feature');
-  const r = lore('checkout', 'upstream/main');
-  assert.ok(r.ok, r.salida);
-  assert.strictEqual(git('rev-parse', '--abbrev-ref', 'HEAD'), 'main');
-  assert.strictEqual(git('rev-parse', 'HEAD'), gitF('rev-parse', 'HEAD'));
-  assert.strictEqual(git('rev-parse', '--abbrev-ref', 'main@{upstream}'), 'origin/main');
-  escribir(repo, 'f.txt', 'mío\n'); git('add', '.'); git('commit', '-qm', 'mío');
-  escribir(formador, 'g.txt', 'g\n'); gitF('add', '.'); gitF('commit', '-qm', 'otro del formador'); gitF('push', '-q', 'origin', 'main');
-  const local = git('rev-parse', 'HEAD');
-  const d = lore('checkout', 'upstream/main');
-  assert.ok(d.ok, d.salida);
-  assert.match(d.salida, /have diverged: left as is/);
-  assert.strictEqual(git('rev-parse', 'HEAD'), local);
-  git('reset', '-q', '--hard', 'origin/main');
-  git('remote', 'remove', 'upstream');
+  try {
+    git('switch', '-q', 'feature');
+    const r = lore('checkout', 'upstream/main');
+    assert.ok(r.ok, r.salida);
+    assert.strictEqual(git('rev-parse', '--abbrev-ref', 'HEAD'), 'main');
+    assert.strictEqual(git('rev-parse', 'HEAD'), gitF('rev-parse', 'HEAD'));
+    assert.strictEqual(git('rev-parse', '--abbrev-ref', 'main@{upstream}'), 'origin/main');
+    escribir(repo, 'f.txt', 'mío\n'); git('add', '.'); git('commit', '-qm', 'mío');
+    escribir(formador, 'g.txt', 'g\n'); gitF('add', '.'); gitF('commit', '-qm', 'otro del formador'); gitF('push', '-q', 'origin', 'main');
+    const local = git('rev-parse', 'HEAD');
+    const d = lore('checkout', 'upstream/main');
+    assert.ok(d.ok, d.salida);
+    assert.match(d.salida, /have diverged: left as is/);
+    assert.strictEqual(git('rev-parse', 'HEAD'), local);
+  } finally {
+    git('switch', '-qf', 'main');
+    git('reset', '-q', '--hard', 'origin/main');
+    git('remote', 'remove', 'upstream');
+  }
 });
 
 test('origin/HEAD resolves to the branch it points at', () => {
   const r = lore('checkout', 'origin/HEAD');
   assert.ok(r.ok, r.salida);
+  assert.strictEqual(git('symbolic-ref', 'refs/remotes/origin/HEAD'), 'refs/remotes/origin/main');
   assert.strictEqual(git('rev-parse', '--abbrev-ref', 'HEAD'), 'main');
 });
 
